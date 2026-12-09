@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ad creative template</title>
+<!--
+  Bulk Creative template. Every variation axis is a URL query param that is
+  mapped onto a CSS custom property on :root:
+
+    h      -> --headline        headline text
+    s      -> --subheadline     body / subheadline text
+    cta    -> --cta             CTA button label
+    bg     -> --bg-color        background hex (without #)
+    accent -> --accent          CTA / decoration hex (without #)
+    pos    -> --img-position    center | left | right
+    fmt    -> data-format       1x1 | 9x16 | 191x1  (sets exact pixel size)
+    img    -> product image URL (relative to this file); placeholder if absent
+    logo   -> logo image URL (optional); wordmark from `brand` otherwise
+    brand  -> wordmark text
+    badge  -> offer badge text (optional)
+
+  window.__READY__ flips to true once fonts, images and text-fitting are done;
+  render.js waits for it before taking the screenshot.
+-->
+<style>
+  :root {
+    --bg-color: #FBF5EA;
+    --accent: #1F3A5F;
+    --text-color: #111;
+    --muted-color: rgba(17,17,17,.72);
+    --img-position: center;
+    --headline: "";
+    --subheadline: "";
+    --cta: "";
+    --w: 1080px;
+    --h: 1080px;
+    --pad: 72px;
+    --h-size: 84px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: var(--w); height: var(--h); overflow: hidden; background: var(--bg-color); }
+  body {
+    font-family: "Inter Display", "Inter", "Helvetica Neue", Arial, sans-serif;
+    color: var(--text-color);
+    -webkit-font-smoothing: antialiased;
+  }
+  .canvas {
+    position: relative; width: var(--w); height: var(--h); padding: var(--pad);
+    display: grid; gap: calc(var(--pad) * .5); overflow: hidden;
+  }
+  .glow {
+    position: absolute; border-radius: 50%; background: var(--accent); opacity: .12; filter: blur(2px);
+    pointer-events: none;
+  }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 24px; z-index: 2; }
+  .logo-img { height: 56px; width: auto; display: block; }
+  .wordmark { font-weight: 800; letter-spacing: .18em; text-transform: uppercase; font-size: 30px; }
+  .badge {
+    background: var(--accent); color: var(--bg-color); font-weight: 800; font-size: 30px;
+    padding: 12px 26px; border-radius: 999px; white-space: nowrap; letter-spacing: .02em;
+  }
+  .badge:empty { display: none; }
+  .media { position: relative; display: flex; align-items: center; justify-content: var(--img-position); min-height: 0; z-index: 1; }
+  .media img, .media svg { max-width: 100%; max-height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 30px 40px rgba(0,0,0,.18)); }
+  .copy { display: flex; flex-direction: column; gap: 22px; min-height: 0; overflow: hidden; z-index: 2; }
+  .headline { font-weight: 800; font-size: var(--h-size); line-height: 1.04; letter-spacing: -.025em; text-wrap: balance; }
+  .sub { font-weight: 500; font-size: max(var(--sub-min, 26px), calc(var(--h-size) * .4)); line-height: 1.32; color: var(--muted-color); text-wrap: pretty; }
+  .cta {
+    align-self: flex-start; margin-top: 10px; background: var(--accent); color: var(--cta-text, #fff);
+    font-weight: 800; font-size: max(var(--cta-min, 24px), calc(var(--h-size) * .36)); padding: .8em 1.6em; border-radius: 999px;
+    box-shadow: 0 12px 24px rgba(0,0,0,.16); white-space: nowrap;
+  }
+
+  /* ---------- 1:1 (1080x1080) ---------- */
+  [data-format="1x1"] .canvas { grid-template-rows: auto 1fr auto; }
+  [data-format="1x1"][data-pos="center"] .copy { align-items: center; text-align: center; max-height: 430px; }
+  [data-format="1x1"][data-pos="center"] .cta { align-self: center; }
+  [data-format="1x1"][data-pos="left"] .canvas,
+  [data-format="1x1"][data-pos="right"] .canvas { grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; column-gap: 48px; }
+  [data-format="1x1"][data-pos="left"] .top,
+  [data-format="1x1"][data-pos="right"] .top { grid-column: 1 / -1; }
+  [data-format="1x1"][data-pos="left"] .media { grid-column: 1; grid-row: 2; }
+  [data-format="1x1"][data-pos="left"] .copy { grid-column: 2; grid-row: 2; justify-content: center; }
+  [data-format="1x1"][data-pos="right"] .media { grid-column: 2; grid-row: 2; }
+  [data-format="1x1"][data-pos="right"] .copy { grid-column: 1; grid-row: 2; justify-content: center; }
+
+  /* ---------- 9:16 (1080x1920) — keeps Stories/Reels UI safe zones ---------- */
+  [data-format="9x16"] .canvas { padding: 220px var(--pad) 340px; grid-template-rows: auto 1fr auto; gap: 48px; }
+  [data-format="9x16"] .copy { max-height: 640px; }
+  [data-format="9x16"][data-pos="center"] .copy { align-items: center; text-align: center; }
+  [data-format="9x16"][data-pos="center"] .cta { align-self: center; }
+  [data-format="9x16"][data-pos="right"] .copy { align-items: flex-end; text-align: right; }
+  [data-format="9x16"][data-pos="right"] .cta { align-self: flex-end; }
+  [data-format="9x16"][data-pos="left"] .media { margin-left: calc(var(--pad) * -1); }
+  [data-format="9x16"][data-pos="right"] .media { margin-right: calc(var(--pad) * -1); }
+
+  /* ---------- 1.91:1 (1200x628) ---------- */
+  [data-format="191x1"] { --pad: 52px; --sub-min: 18px; --cta-min: 18px; }
+  [data-format="191x1"] .canvas { grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; column-gap: 44px; row-gap: 20px; }
+  [data-format="191x1"] .top { grid-column: 1 / -1; }
+  [data-format="191x1"] .wordmark { font-size: 22px; }
+  [data-format="191x1"] .badge { font-size: 22px; padding: 8px 20px; }
+  [data-format="191x1"] .logo-img { height: 40px; }
+  [data-format="191x1"] .copy { justify-content: center; gap: 14px; }
+  [data-format="191x1"][data-pos="left"] .media { grid-column: 1; grid-row: 2; }
+  [data-format="191x1"][data-pos="left"] .copy { grid-column: 2; grid-row: 2; }
+  [data-format="191x1"][data-pos="right"] .media { grid-column: 2; grid-row: 2; }
+  [data-format="191x1"][data-pos="right"] .copy { grid-column: 1; grid-row: 2; }
+  [data-format="191x1"][data-pos="center"] .canvas { grid-template-columns: 1fr 1.2fr 1fr; }
+  [data-format="191x1"][data-pos="center"] .media { grid-column: 2; grid-row: 2; }
+  [data-format="191x1"][data-pos="center"] .copy { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: 1fr 1.2fr 1fr; column-gap: 44px; align-items: center; }
+  [data-format="191x1"][data-pos="center"] .copy { grid-template-rows: 1fr 1fr; row-gap: 18px; }
+  [data-format="191x1"][data-pos="center"] .headline { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
+  [data-format="191x1"][data-pos="center"] .sub { grid-column: 3; grid-row: 1; align-self: end; }
+  [data-format="191x1"][data-pos="center"] .cta { grid-column: 3; grid-row: 2; align-self: start; justify-self: start; margin-top: 0; }
+</style>
+</head>
+<body>
+  <div class="canvas" id="canvas">
+    <div class="glow" id="glow"></div>
+    <header class="top">
+      <div id="logo"></div>
+      <div class="badge" id="badge"></div>
+    </header>
+    <div class="media" id="media"></div>
+    <section class="copy" id="copy">
+      <h1 class="headline" id="headline"></h1>
+      <p class="sub" id="sub"></p>
+      <div class="cta" id="cta"></div>
+    </section>
+  </div>
+<script>
+(function () {
+  window.__READY__ = false;
+  window.__ERROR__ = null;
+  var FORMATS = { '1x1': [1080, 1080, 92], '9x16': [1080, 1920, 104], '191x1': [1200, 628, 54] };
+  var q = new URLSearchParams(location.search);
+  var get = function (k, d) { var v = q.get(k); return v === null || v === '' ? d : v; };
+  var hex = function (v, d) { v = get(v, d).replace(/^#/, ''); return /^[0-9a-f]{3,8}$/i.test(v) ? '#' + v : '#' + d; };
+
+  var fmt = FORMATS[get('fmt', '1x1')] ? get('fmt', '1x1') : '1x1';
+  var pos = ['center', 'left', 'right'].indexOf(get('pos', 'center')) >= 0 ? get('pos', 'center') : 'center';
+  var size = FORMATS[fmt];
+  var bg = hex('bg', 'FBF5EA');
+  var accent = hex('accent', '1F3A5F');
+
+  function lum(h) {
+    h = h.slice(1); if (h.length === 3) h = h.replace(/./g, '$&$&');
+    var c = [0, 2, 4].map(function (i) {
+      var x = parseInt(h.substr(i, 2), 16) / 255;
+      return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  var dark = lum(bg) < 0.35;
+  var root = document.documentElement;
+  var set = function (k, v) { root.style.setProperty(k, v); };
+  root.dataset.format = fmt;
+  root.dataset.pos = pos;
+  set('--w', size[0] + 'px');
+  set('--h', size[1] + 'px');
+  set('--bg-color', bg);
+  set('--accent', accent);
+  set('--text-color', dark ? '#FFFFFF' : '#111111');
+  set('--muted-color', dark ? 'rgba(255,255,255,.78)' : 'rgba(17,17,17,.72)');
+  set('--cta-text', lum(accent) < 0.4 ? '#FFFFFF' : '#111111');
+  set('--img-position', pos === 'left' ? 'flex-start' : pos === 'right' ? 'flex-end' : 'center');
+
+  var headline = get('h', 'Your headline here');
+  var sub = get('s', '');
+  var cta = get('cta', 'Shop Now');
+  set('--headline', JSON.stringify(headline));
+  set('--subheadline', JSON.stringify(sub));
+  set('--cta', JSON.stringify(cta));
+  document.getElementById('headline').textContent = headline;
+  document.getElementById('sub').textContent = sub;
+  document.getElementById('cta').textContent = cta;
+  document.getElementById('badge').textContent = get('badge', '');
+
+  // Decorative glow behind the product.
+  var g = document.getElementById('glow'), d = Math.round(Math.min(size[0], size[1]) * 0.9);
+  g.style.width = g.style.height = d + 'px';
+  g.style.top = Math.round(size[1] * (fmt === '9x16' ? 0.22 : 0.12)) + 'px';
+  g.style.left = Math.round(pos === 'left' ? -d * 0.3 : pos === 'right' ? size[0] - d * 0.7 : (size[0] - d) / 2) + 'px';
+
+  var pending = [];
+  function loadImg(src, cls) {
+    return new Promise(function (res, rej) {
+      var im = new Image(); im.className = cls || '';
+      im.onload = function () { res(im); }; im.onerror = function () { rej(new Error('image failed: ' + src)); };
+      im.src = src;
+    });
+  }
+
+  var logoBox = document.getElementById('logo');
+  if (get('logo', '')) {
+    pending.push(loadImg(get('logo'), 'logo-img').then(function (im) { logoBox.appendChild(im); }));
+  } else {
+    var wm = document.createElement('div'); wm.className = 'wordmark'; wm.textContent = get('brand', 'Brand'); logoBox.appendChild(wm);
+  }
+
+  var media = document.getElementById('media');
+  function placeholder() {
+    // Generic product jar silhouette, tinted with the accent colour.
+    media.innerHTML =
+      '<svg viewBox="0 0 400 520" width="400" height="520" xmlns="http://www.w3.org/2000/svg" aria-label="product placeholder">' +
+      '<rect x="110" y="20" width="180" height="70" rx="18" fill="' + accent + '"/>' +
+      '<rect x="60" y="80" width="280" height="420" rx="56" fill="#FFFFFF"/>' +
+      '<rect x="60" y="200" width="280" height="170" fill="' + accent + '" opacity=".9"/>' +
+      '<text x="200" y="300" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="40" fill="' + (lum(accent) < 0.4 ? '#fff' : '#111') + '">' +
+      String(get('brand', 'Brand')).toUpperCase().replace(/[<&>]/g, '') + '</text></svg>';
+  }
+  if (get('img', '')) {
+    pending.push(loadImg(get('img')).then(function (im) { media.appendChild(im); }, function (e) { console.warn(e.message); placeholder(); }));
+  } else {
+    placeholder();
+  }
+
+  // Shrink the headline until the copy block fits its box.
+  function fit() {
+    var copy = document.getElementById('copy');
+    var h = document.getElementById('headline');
+    var px = size[2];
+    var min = Math.round(size[2] * 0.42);
+    var maxLines = fmt === '191x1' || (fmt === '1x1' && pos !== 'center') ? 4 : 3;
+    set('--h-size', px + 'px');
+    var lines = function () { return Math.round(h.scrollHeight / (parseFloat(getComputedStyle(h).lineHeight) || px)); };
+    for (var i = 0; i < 60 && px > min; i++) {
+      var overflow = copy.scrollHeight > copy.clientHeight + 1 || copy.scrollWidth > copy.clientWidth + 1;
+      if (!overflow && lines() <= maxLines) break;
+      px = Math.round(px * 0.95);
+      set('--h-size', px + 'px');
+    }
+    // Media box sizing: keep the product inside its grid cell.
+    var mb = media.getBoundingClientRect();
+    var el = media.firstElementChild;
+    if (el) { el.style.maxHeight = Math.max(80, Math.floor(mb.height)) + 'px'; if (el.tagName.toLowerCase() === 'svg') { el.removeAttribute('width'); el.style.height = Math.max(80, Math.floor(Math.min(mb.height, mb.width * 1.3))) + 'px'; el.style.width = 'auto'; } }
+  }
+
+  Promise.all(pending.map(function (p) { return p.catch(function (e) { console.warn(e.message); }); }))
+    .then(function () { return document.fonts ? document.fonts.ready : null; })
+    .then(function () { fit(); requestAnimationFrame(function () { window.__READY__ = true; }); })
+    .catch(function (e) { window.__ERROR__ = String(e && e.message || e); window.__READY__ = true; });
+})();
+</script>
+</body>
+</html>

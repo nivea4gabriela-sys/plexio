@@ -16,3 +16,7 @@ diagnostics/
 
 frontend/test-results/
 frontend/playwright-report/
+
+# /bulk-creative output
+/creatives/
+/campaigns/
